@@ -1,36 +1,74 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+## Star Wars Characters Directory
+
+An opinionated directory experience that showcases characters from [SWAPI](https://swapi.py4e.com) with rich filtering, multi-field sorting, cached nested-resources, and inline note taking. The project demonstrates production-style state management, UI composition, and data orchestration.
+
+---
+
+## Tech Stack
+
+- **Next.js 16 (App Router)** + TypeScript
+- **Redux Toolkit** for global state and caching
+- **Axios** for HTTP requests and batching
+- **Material UI + Tailwind tokens** for layout + interaction polish
+- **date-fns & clsx** for formatting helpers
+
+---
 
 ## Getting Started
 
-First, run the development server:
-
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+# visit http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Linting & type safety
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run lint
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+---
 
-## Learn More
+## Architecture Notes
 
-To learn more about Next.js, take a look at the following resources:
+| Layer | Description |
+| --- | --- |
+| `src/state/directorySlice.ts` | Owns pagination, filters, selection, card expansion, and optimistic counts for the current page. Async thunk `fetchCharactersPage` orchestrates list fetches and derives pagination metadata. |
+| `src/state/resourceCacheSlice.ts` | URL-keyed cache for nested resources (homeworlds, films, vehicles, starships, species). Uses `Promise.allSettled` batches and marks entries as `loading`/`failed` to support field-level skeletons. |
+| `src/features/directory` | Feature module composed of toolbar, list/card renderers, filter drawer, and pagination footer. Components pull from typed hooks and stay stateless. |
+| `src/services/swapiClient.ts` | Centralized SWAPI client plus URL helpers so pages remain agnostic of endpoint structure. |
+| `src/utils` | Formatting + multi-field sorting utilities so reducers remain lean. |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Key behaviors:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- **Nested fetch orchestration**: every character response primes the resource cache with the union of related URLs, preventing duplicate network trips when cards expand.
+- **Field-level loading**: homeworld/species badges and expanded lists read cache entry status to show skeletons or failure copy per field.
+- **Optimistic UI**: counts for films, vehicles, and starships come from the base payload immediately, while human-readable titles hydrate asynchronously.
+- **Debounced search + multi-sort**: toolbar search waits 500 ms before kicking off a new API call; sort popover supports stacking multiple fields with custom direction/order.
+- **Persistent notes/tags**: Redux keeps per-character notes, tags, and saved-state indicators so both card and table layouts stay in sync.
 
-## Deploy on Vercel
+---
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Assignment Checklist
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- [x] Card/List view toggle with shared selection + bulk controls
+- [x] Debounced search, filter drawer, and multi-field sorting UI
+- [x] Expandable cards with tags, notes, "Add to List" CTA, and saved indicator
+- [x] Pagination driven by SWAPI `next/previous` links with range display
+- [x] Export current selection to CSV
+- [x] Error, loading, and retry-friendly states using Material UI feedback components
+
+---
+
+## Next Steps / Ideas
+
+1. Persist notes/tags to localStorage or a backend service.
+2. Add unit tests around the slices (sorting, pagination math, cache merging).
+3. Implement virtual scrolling when requesting the full catalog to support global sorting beyond a single page.
+
+---
+
+## License
+
+This repository is provided solely for the Frontend assignment review. No license is granted for production use.
